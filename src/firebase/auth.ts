@@ -10,7 +10,7 @@ import {
 import { auth } from './config';
 
 /**
- * הגדרת שיטת ההתחברות עם Google:
+ * הגדרת שיטת ההתחברות ברירת המחדל עם Google:
  * - false (ברירת מחדל): שימוש ב-signInWithPopup (חלון קופץ מהיר ונוח ברוב הדפדפנים).
  * - true: שימוש ב-signInWithRedirect (מומלץ אם בדפדפנים מסוימים במובייל או ב-PWA חלונות קופצים נחסמים).
  */
@@ -27,14 +27,22 @@ export async function signInWithGoogle(): Promise<User | null> {
   }
 
   if (USE_REDIRECT_AUTH) {
-    // התחברות באמצעות הפניה (Redirect)
     await signInWithRedirect(auth, googleProvider);
     return null;
   }
 
-  // התחברות באמצעות חלון קופץ (Popup)
   const result = await signInWithPopup(auth, googleProvider);
   return result.user;
+}
+
+/**
+ * התחברות ישירה באמצעות הפניה (Redirect) – פתרון חלופי לדפדפנים שחוסמים Popup.
+ */
+export async function signInWithGoogleRedirect(): Promise<void> {
+  if (!auth) {
+    throw new Error('Firebase Auth אינו מוגדר. יש לבדוק את קובץ ה-.env');
+  }
+  await signInWithRedirect(auth, googleProvider);
 }
 
 /**

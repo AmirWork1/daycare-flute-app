@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
@@ -17,6 +18,18 @@ function requireDb() {
     throw new Error('Firestore אינו מוגדר. יש לבדוק את קובץ ה-.env');
   }
   return db;
+}
+
+/**
+ * בודק האם כתובת האימייל של המשתמש מאושרת לשימוש באפליקציה
+ * (קיים מסמך תחת allowedUsers/{email_in_lowercase} ב-Firestore).
+ */
+export async function checkUserAllowed(email: string | null): Promise<boolean> {
+  if (!email) return false;
+  const normalizedEmail = email.trim().toLowerCase();
+  const ref = doc(requireDb(), 'allowedUsers', normalizedEmail);
+  const snap = await getDoc(ref);
+  return snap.exists();
 }
 
 function clientsCollection(uid: string) {

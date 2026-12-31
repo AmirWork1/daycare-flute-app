@@ -2,9 +2,25 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // גישה מלאה אך ורק לנתונים של המשתמש המחובר תחת הנתיב שלו (Multi-tenant)
+    // בודק שהמשתמש מחובר עם אימייל מאומת שנמצא באוסף allowedUsers (באותיות קטנות)
+    function isAllowedUser() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email.lower()));
+    }
+
+    // כל משתמש מחובר רשאי לבדוק רק את מסמך האישור של האימייל שלו עצמו (קריאה בלבד)
+    match /allowedUsers/{email} {
+      allow get: if request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == email;
+      allow list, write: if false;
+    }
+
+    // גישה מלאה אך ורק למשתמש מאושר תחת הנתיב האישי שלו (Multi-tenant)
     match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isAllowedUser() && request.auth.uid == userId;
     }
 
     // חסימה גורפת של כל שאר הנתיבים במסד הנתונים
