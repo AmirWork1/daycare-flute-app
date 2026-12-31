@@ -1,0 +1,15 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // גישה מלאה אך ורק לנתונים של המשתמש המחובר תחת הנתיב שלו (Multi-tenant)
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // חסימה גורפת של כל שאר הנתיבים במסד הנתונים
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
