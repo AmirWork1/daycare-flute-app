@@ -194,10 +194,23 @@ export function App() {
     if (!user) return;
     try {
       await addEntry(user.uid, input);
-      showToast('הרישום נשמר בהצלחה');
+      showToast(
+        input.isCancellation ? 'ביטול יום (חצי מחיר) נשמר בהצלחה' : 'הרישום נשמר בהצלחה'
+      );
     } catch {
       showToast('לא ניתן לשמור את הרישום.', 'error');
       throw new Error('Failed to add entry');
+    }
+  }
+
+  async function handleCancelDayFromClient(input: EntryInput, childName: string) {
+    if (!user) return;
+    try {
+      await addEntry(user.uid, input);
+      showToast(`נרשם ביטול יום (50%) עבור ${childName}`);
+    } catch {
+      showToast('לא ניתן לשמור את ביטול היום.', 'error');
+      throw new Error('Failed to save day cancellation');
     }
   }
 
@@ -286,6 +299,7 @@ export function App() {
                 onAddClient={handleAddClient}
                 onUpdateClient={handleUpdateClient}
                 onDeleteClient={handleDeleteClient}
+                onCancelDayEntry={handleCancelDayFromClient}
               />
             )}
 

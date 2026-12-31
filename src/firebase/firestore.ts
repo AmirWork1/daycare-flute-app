@@ -96,6 +96,7 @@ export function subscribeToEntries(
           date: String(data.date ?? ''),
           serviceType: st,
           priceSnapshot: Number(data.priceSnapshot ?? 0),
+          isCancellation: Boolean(data.isCancellation),
           notes: data.notes ? String(data.notes) : undefined,
           createdAt: typeof data.createdAt === 'number' ? data.createdAt : undefined,
         };
@@ -158,6 +159,7 @@ export async function addEntry(uid: string, input: EntryInput): Promise<string> 
     date: input.date,
     serviceType: input.serviceType,
     priceSnapshot: Number(input.priceSnapshot) || 0,
+    isCancellation: Boolean(input.isCancellation),
     createdAt: Date.now(),
   };
   if (input.notes && input.notes.trim()) {
@@ -178,6 +180,7 @@ export async function updateEntry(
     date: input.date,
     serviceType: input.serviceType,
     priceSnapshot: Number(input.priceSnapshot) || 0,
+    isCancellation: Boolean(input.isCancellation),
     notes: input.notes?.trim() ?? '',
   });
 }

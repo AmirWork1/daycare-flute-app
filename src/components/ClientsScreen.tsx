@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   Baby,
+  CalendarX2,
   Edit3,
   Music,
   Phone,
@@ -10,14 +11,27 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { Client, ClientInput, ClientServiceType } from '../types/models';
-import { formatCurrency } from '../utils/formatters';
+import type {
+  Client,
+  ClientInput,
+  ClientServiceType,
+  EntryInput,
+  EntryServiceType,
+} from '../types/models';
+import {
+  ENTRY_SERVICE_SHORT_LABELS,
+  formatCurrency,
+  getDefaultEntryServiceForClient,
+  getRateForService,
+  getTodayDateString,
+} from '../utils/formatters';
 
 interface ClientsScreenProps {
   clients: Client[];
   onAddClient: (input: ClientInput) => Promise<void>;
   onUpdateClient: (clientId: string, input: ClientInput) => Promise<void>;
   onDeleteClient: (clientId: string) => Promise<void>;
+  onCancelDayEntry: (input: EntryInput, childName: string) => Promise<void>;
 }
 
 type FilterType = 'all' | ClientServiceType;
@@ -42,11 +56,24 @@ const EMPTY_FORM: FormState = {
   flute45: '',
 };
 
+interface CancelDayState {
+  client: Client;
+  date: string;
+  serviceType: EntryServiceType;
+  price: string;
+  notes: string;
+}
+
+function halfOf(rate: number): number {
+  return Math.round((rate / 2) * 100) / 100;
+}
+
 export function ClientsScreen({
   clients,
   onAddClient,
   onUpdateClient,
   onDeleteClient,
+  onCancelDayEntry,
 }: ClientsScreenProps) {
   const [filter, setFilter] = useState<FilterType>('all');
   const [search, setSearch] = useState('');
@@ -56,6 +83,8 @@ export function ClientsScreen({
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Client | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [cancelModal, setCancelModal] = useState<CancelDayState | null>(null);
+  const [savingCancel, setSavingCancel] = useState(false);
 
   const filteredClients = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -88,6 +117,55 @@ export function ClientsScreen({
       flute45: client.rates.flute45 ? String(client.rates.flute45) : '',
     });
     setModalOpen(true);
+  }
+
+  function openCancelDayModal(client: Client) {
+    const defaultService = getDefaultEntryServiceForClient(client);
+    const fullRate = getRateForService(client, defaultService);
+    const halfRate = halfOf(fullRate);
+    setCancelModal({
+      client,
+      date: getTodayDateString(),
+      serviceType: defaultService,
+      price: halfRate > 0 ? String(halfRate) : '',
+      notes: '',
+    });
+  }
+
+  function handleCancelServiceChange(newService: EntryServiceType) {
+    if (!cancelModal) return;
+    const fullRate = getRateForService(cancelModal.client, newService);
+    const halfRate = halfOf(fullRate);
+    setCancelModal({
+      ...cancelModal,
+      serviceType: newService,
+      price: halfRate > 0 ? String(halfRate) : '',
+    });
+  }
+
+  async function handleConfirmCancelDay(e: FormEvent) {
+    e.preventDefault();
+    if (!cancelModal || !cancelModal.date) return;
+    const numericPrice = Number(cancelModal.price);
+    if (Number.isNaN(numericPrice) || numericPrice < 0) return;
+
+    setSavingCancel(true);
+    try {
+      await onCancelDayEntry(
+        {
+          clientId: cancelModal.client.id,
+          date: cancelModal.date,
+          serviceType: cancelModal.serviceType,
+          priceSnapshot: numericPrice,
+          isCancellation: true,
+          notes: cancelModal.notes.trim() || undefined,
+        },
+        cancelModal.client.childName
+      );
+      setCancelModal(null);
+    } finally {
+      setSavingCancel(false);
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -211,6 +289,9 @@ export function ClientsScreen({
         <div className="space-y-2.5">
           {filteredClients.map((client) => {
             const isDaycare = client.serviceType === 'daycare';
+            const defaultService = getDefaultEntryServiceForClient(client);
+            const defaultHalfPrice = halfOf(getRateForService(client, defaultService));
+
             return (
               <div
                 key={client.id}
@@ -305,9 +386,139 @@ export function ClientsScreen({
                     )}
                   </div>
                 </div>
+
+                {/* Quick Half-Price Day Cancellation Button per Client */}
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => openCancelDayModal(client)}
+                    className="w-full h-10 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-700 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+                  >
+                    <CalendarX2 className="w-4 h-4" />
+                    <span>
+                      ביטול יום (חיוב חצי מחיר
+                      {defaultHalfPrice > 0 ? ` – ${formatCurrency(defaultHalfPrice)}` : ''})
+                    </span>
+                  </button>
+                </div>
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Cancel Day (Half Price) Modal */}
+      {cancelModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/60">
+              <div className="flex items-center gap-2 text-rose-700">
+                <CalendarX2 className="w-5 h-5" />
+                <h3 className="text-base font-extrabold">
+                  ביטול יום – {cancelModal.client.childName}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelModal(null)}
+                className="w-8 h-8 rounded-xl text-slate-400 hover:bg-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmCancelDay} className="p-5 space-y-4">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                הלקוח היה אמור להגיע ולא הגיע? הרישום יישמר בסיכום החודשי כ<strong>ביטול יום</strong> בחיוב של <strong>50% מהתעריף</strong>.
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-600">תאריך</label>
+                  <input
+                    type="date"
+                    required
+                    value={cancelModal.date}
+                    onChange={(e) =>
+                      setCancelModal({ ...cancelModal, date: e.target.value })
+                    }
+                    className="w-full h-11 px-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-600">סוג שירות</label>
+                  <select
+                    value={cancelModal.serviceType}
+                    onChange={(e) =>
+                      handleCancelServiceChange(e.target.value as EntryServiceType)
+                    }
+                    className="w-full h-11 px-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-rose-500"
+                  >
+                    <option value="daycare">{ENTRY_SERVICE_SHORT_LABELS.daycare}</option>
+                    <option value="flute_30">{ENTRY_SERVICE_SHORT_LABELS.flute_30}</option>
+                    <option value="flute_45">{ENTRY_SERVICE_SHORT_LABELS.flute_45}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-600">
+                  סכום לחיוב – חצי מחיר (₪)
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="any"
+                    required
+                    value={cancelModal.price}
+                    onChange={(e) =>
+                      setCancelModal({ ...cancelModal, price: e.target.value })
+                    }
+                    className="w-full h-12 pr-4 pl-10 rounded-2xl bg-slate-50 border border-slate-200 text-base font-extrabold text-rose-700 focus:outline-none focus:border-rose-500"
+                  />
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
+                    ₪
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-600">
+                  הערה (אופציונלי)
+                </label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  placeholder="למשל: הודיעו בבוקר..."
+                  value={cancelModal.notes}
+                  onChange={(e) =>
+                    setCancelModal({ ...cancelModal, notes: e.target.value })
+                  }
+                  className="w-full h-11 px-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div className="flex items-center gap-2.5 pt-1 pb-safe">
+                <button
+                  type="submit"
+                  disabled={savingCancel || cancelModal.price === ''}
+                  className="flex-1 h-12 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-sm transition cursor-pointer"
+                >
+                  {savingCancel ? 'שומר...' : 'אשר ביטול יום (50%)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCancelModal(null)}
+                  className="px-4 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer"
+                >
+                  ביטול
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

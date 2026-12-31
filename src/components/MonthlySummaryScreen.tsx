@@ -32,6 +32,7 @@ interface ClientMonthSummary {
   daycareCount: number;
   flute30Count: number;
   flute45Count: number;
+  cancellationCount: number;
   total: number;
 }
 
@@ -103,9 +104,16 @@ export function MonthlySummaryScreen({
     const summaries: ClientMonthSummary[] = [];
     for (const [cId, list] of grouped.entries()) {
       const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
-      const daycareCount = sorted.filter((e) => e.serviceType === 'daycare').length;
-      const flute30Count = sorted.filter((e) => e.serviceType === 'flute_30').length;
-      const flute45Count = sorted.filter((e) => e.serviceType === 'flute_45').length;
+      const daycareCount = sorted.filter(
+        (e) => e.serviceType === 'daycare' && !e.isCancellation
+      ).length;
+      const flute30Count = sorted.filter(
+        (e) => e.serviceType === 'flute_30' && !e.isCancellation
+      ).length;
+      const flute45Count = sorted.filter(
+        (e) => e.serviceType === 'flute_45' && !e.isCancellation
+      ).length;
+      const cancellationCount = sorted.filter((e) => e.isCancellation).length;
       const total = sorted.reduce((sum, e) => sum + e.priceSnapshot, 0);
 
       summaries.push({
@@ -115,6 +123,7 @@ export function MonthlySummaryScreen({
         daycareCount,
         flute30Count,
         flute45Count,
+        cancellationCount,
         total,
       });
     }
@@ -371,6 +380,13 @@ export function MonthlySummaryScreen({
                           {item.flute45Count} × חליל 45 דק׳
                         </span>
                       )}
+                      {item.cancellationCount > 0 && (
+                        <span className="text-[11px] font-semibold bg-rose-50 text-rose-700 px-2.5 py-1 rounded-lg">
+                          {item.cancellationCount === 1
+                            ? 'ביטול יום אחד (50%)'
+                            : `${item.cancellationCount} ביטולי יום (50%)`}
+                        </span>
+                      )}
                     </div>
 
                     {/* Action Buttons: WhatsApp + Copy */}
@@ -416,7 +432,9 @@ export function MonthlySummaryScreen({
                               {formatShortDate(entry.date)}
                             </span>
                             <span className="font-medium truncate">
+                              {entry.isCancellation ? 'ביטול יום – ' : ''}
                               {ENTRY_SERVICE_SHORT_LABELS[entry.serviceType]}
+                              {entry.isCancellation ? ' (50%)' : ''}
                               {entry.notes ? ` (${entry.notes})` : ''}
                             </span>
                           </div>

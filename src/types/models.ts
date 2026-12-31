@@ -27,6 +27,7 @@ export interface Entry {
   date: string; // YYYY-MM-DD
   serviceType: EntryServiceType;
   priceSnapshot: number;
+  isCancellation?: boolean;
   notes?: string;
   createdAt?: number;
 }

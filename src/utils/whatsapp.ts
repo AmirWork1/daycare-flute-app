@@ -46,9 +46,16 @@ export function buildMonthlySummaryMessage({
   const monthName = HEBREW_MONTHS[month - 1] ?? String(month);
   const sortedEntries = [...entries].sort((a, b) => a.date.localeCompare(b.date));
 
-  const daycareCount = sortedEntries.filter((e) => e.serviceType === 'daycare').length;
-  const flute30Count = sortedEntries.filter((e) => e.serviceType === 'flute_30').length;
-  const flute45Count = sortedEntries.filter((e) => e.serviceType === 'flute_45').length;
+  const daycareCount = sortedEntries.filter(
+    (e) => e.serviceType === 'daycare' && !e.isCancellation
+  ).length;
+  const flute30Count = sortedEntries.filter(
+    (e) => e.serviceType === 'flute_30' && !e.isCancellation
+  ).length;
+  const flute45Count = sortedEntries.filter(
+    (e) => e.serviceType === 'flute_45' && !e.isCancellation
+  ).length;
+  const cancellationCount = sortedEntries.filter((e) => e.isCancellation).length;
 
   const lines: string[] = [
     `שלום ${client.parentName},`,
@@ -57,7 +64,8 @@ export function buildMonthlySummaryMessage({
   ];
 
   for (const entry of sortedEntries) {
-    const label = ENTRY_SERVICE_SHORT_LABELS[entry.serviceType];
+    const baseLabel = ENTRY_SERVICE_SHORT_LABELS[entry.serviceType];
+    const label = entry.isCancellation ? `ביטול יום – ${baseLabel} (50%)` : baseLabel;
     const notePart = entry.notes ? ` (${entry.notes})` : '';
     lines.push(
       `• ${formatShortDate(entry.date)} – ${label}${notePart}: ${formatCurrency(entry.priceSnapshot)}`
@@ -78,6 +86,13 @@ export function buildMonthlySummaryMessage({
   if (flute45Count > 0) {
     summaryParts.push(
       flute45Count === 1 ? 'שיעור חליל אחד (45 דק׳)' : `${flute45Count} שיעורי חליל (45 דק׳)`
+    );
+  }
+  if (cancellationCount > 0) {
+    summaryParts.push(
+      cancellationCount === 1
+        ? 'ביטול יום אחד (חצי מחיר)'
+        : `${cancellationCount} ביטולי יום (חצי מחיר)`
     );
   }
 

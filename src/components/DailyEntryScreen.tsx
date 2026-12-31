@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Baby,
   Calendar,
+  CalendarX2,
   ChevronLeft,
   ChevronRight,
   Edit3,
@@ -58,6 +59,11 @@ const SERVICE_OPTIONS: Array<{
   },
 ];
 
+function calcPrice(rate: number, isCancellation: boolean): number {
+  if (!isCancellation) return rate;
+  return Math.round((rate / 2) * 100) / 100;
+}
+
 export function DailyEntryScreen({
   clients,
   entries,
@@ -69,6 +75,7 @@ export function DailyEntryScreen({
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayDateString());
   const [clientId, setClientId] = useState<string>('');
   const [serviceType, setServiceType] = useState<EntryServiceType>('daycare');
+  const [isCancellation, setIsCancellation] = useState<boolean>(false);
   const [price, setPrice] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
@@ -90,22 +97,25 @@ export function DailyEntryScreen({
       const defaultService = getDefaultEntryServiceForClient(first);
       setClientId(first.id);
       setServiceType(defaultService);
+      setIsCancellation(false);
       const defaultPrice = getRateForService(first, defaultService);
       setPrice(defaultPrice > 0 ? String(defaultPrice) : '');
     }
   }, [clients, clientId, editingEntryId]);
 
-  const defaultRateForSelection = selectedClient
+  const fullRateForSelection = selectedClient
     ? getRateForService(selectedClient, serviceType)
     : 0;
+  const expectedRateForSelection = calcPrice(fullRateForSelection, isCancellation);
 
   const isPriceOverridden =
     selectedClient !== undefined &&
     price !== '' &&
-    Number(price) !== defaultRateForSelection;
+    Number(price) !== expectedRateForSelection;
 
   function handleClientChange(newClientId: string) {
     setClientId(newClientId);
+    setIsCancellation(false);
     const client = clientMap.get(newClientId);
     if (client) {
       const defaultService = getDefaultEntryServiceForClient(client);
@@ -119,12 +129,27 @@ export function DailyEntryScreen({
     setServiceType(newService);
     if (selectedClient) {
       const rate = getRateForService(selectedClient, newService);
-      setPrice(rate > 0 ? String(rate) : '');
+      const computed = calcPrice(rate, isCancellation);
+      setPrice(computed > 0 ? String(computed) : '');
+    }
+  }
+
+  function handleToggleCancellation() {
+    const next = !isCancellation;
+    setIsCancellation(next);
+    if (selectedClient) {
+      const rate = getRateForService(selectedClient, serviceType);
+      const computed = calcPrice(rate, next);
+      setPrice(computed > 0 ? String(computed) : '');
+    } else if (price !== '' && !Number.isNaN(Number(price))) {
+      const current = Number(price);
+      setPrice(String(next ? Math.round((current / 2) * 100) / 100 : current * 2));
     }
   }
 
   function resetFormToDefault() {
     setEditingEntryId(null);
+    setIsCancellation(false);
     setNotes('');
     if (selectedClient) {
       const defaultService = getDefaultEntryServiceForClient(selectedClient);
@@ -139,6 +164,7 @@ export function DailyEntryScreen({
     setSelectedDate(entry.date);
     setClientId(entry.clientId);
     setServiceType(entry.serviceType);
+    setIsCancellation(Boolean(entry.isCancellation));
     setPrice(String(entry.priceSnapshot));
     setNotes(entry.notes ?? '');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -158,6 +184,7 @@ export function DailyEntryScreen({
         date: selectedDate,
         serviceType,
         priceSnapshot: numericPrice,
+        isCancellation,
         notes: notes.trim() || undefined,
       };
 
@@ -167,6 +194,11 @@ export function DailyEntryScreen({
       } else {
         await onAddEntry(payload);
         setNotes('');
+        if (isCancellation && selectedClient) {
+          setIsCancellation(false);
+          const fullRate = getRateForService(selectedClient, serviceType);
+          setPrice(fullRate > 0 ? String(fullRate) : '');
+        }
       }
     } finally {
       setSaving(false);
@@ -279,7 +311,11 @@ export function DailyEntryScreen({
         <form
           onSubmit={handleSubmit}
           className={`bg-white rounded-3xl border shadow-xs p-5 space-y-4 transition ${
-            editingEntryId ? 'border-amber-300 ring-2 ring-amber-100' : 'border-slate-200/80'
+            editingEntryId
+              ? 'border-amber-300 ring-2 ring-amber-100'
+              : isCancellation
+                ? 'border-rose-300 ring-2 ring-rose-50'
+                : 'border-slate-200/80'
           }`}
         >
           <div className="flex items-center justify-between">
@@ -350,22 +386,64 @@ export function DailyEntryScreen({
             </div>
           </div>
 
+          {/* Half-Price Day Cancellation Toggle Button */}
+          <button
+            type="button"
+            onClick={handleToggleCancellation}
+            className={`w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 transition cursor-pointer ${
+              isCancellation
+                ? 'bg-rose-50 border-rose-300 text-rose-800'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-rose-50/50 hover:border-rose-200'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 text-right">
+              <div
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  isCancellation
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-white border border-slate-200 text-rose-600'
+                }`}
+              >
+                <CalendarX2 className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-bold">ביטול יום (חיוב חצי מחיר)</div>
+                <div className="text-[11px] opacity-75">
+                  {isCancellation
+                    ? 'מופעל: מחשב אוטומטית 50% מהתעריף'
+                    : 'הלקוח היה אמור להגיע ולא הגיע? לחצו לחיוב 50%'}
+                </div>
+              </div>
+            </div>
+            <span
+              className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full shrink-0 ${
+                isCancellation
+                  ? 'bg-rose-600 text-white'
+                  : 'bg-slate-200/80 text-slate-600'
+              }`}
+            >
+              {isCancellation ? '50% פעיל' : 'כבוי'}
+            </span>
+          </button>
+
           {/* Price Input (priceSnapshot) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="entry-price" className="block text-xs font-semibold text-slate-600">
-                מחיר לרישום זה (₪)
+                {isCancellation ? 'מחיר ביטול יום – 50% (₪)' : 'מחיר לרישום זה (₪)'}
               </label>
               {isPriceOverridden && (
                 <button
                   type="button"
                   onClick={() =>
-                    setPrice(defaultRateForSelection > 0 ? String(defaultRateForSelection) : '0')
+                    setPrice(expectedRateForSelection > 0 ? String(expectedRateForSelection) : '0')
                   }
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-800 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>החזר לתעריף ({formatCurrency(defaultRateForSelection)})</span>
+                  <span>
+                    החזר ל-{isCancellation ? '50%' : 'תעריף'} ({formatCurrency(expectedRateForSelection)})
+                  </span>
                 </button>
               )}
             </div>
@@ -400,7 +478,7 @@ export function DailyEntryScreen({
               id="entry-notes"
               type="text"
               maxLength={80}
-              placeholder="למשל: חצי יום, שיעור השלמה..."
+              placeholder="למשל: חצי יום, ביטול בהתראה קצרה..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full h-11 px-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600"
@@ -410,15 +488,25 @@ export function DailyEntryScreen({
           <button
             type="submit"
             disabled={saving || !clientId || price === ''}
-            className="w-full h-12 rounded-2xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm shadow-teal-600/20 transition cursor-pointer"
+            className={`w-full h-12 rounded-2xl active:scale-[0.99] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer ${
+              isCancellation
+                ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
+                : 'bg-teal-600 hover:bg-teal-700 shadow-teal-600/20'
+            }`}
           >
-            <Plus className="w-5 h-5" />
+            {isCancellation ? (
+              <CalendarX2 className="w-5 h-5" />
+            ) : (
+              <Plus className="w-5 h-5" />
+            )}
             <span>
               {saving
                 ? 'שומר...'
                 : editingEntryId
                   ? 'שמור שינויים ברישום'
-                  : 'הוסף רישום'}
+                  : isCancellation
+                    ? 'שמור ביטול יום (חצי מחיר)'
+                    : 'הוסף רישום'}
             </span>
           </button>
         </form>
@@ -449,19 +537,25 @@ export function DailyEntryScreen({
               return (
                 <div
                   key={entry.id}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-3 shadow-2xs"
+                  className={`bg-white rounded-2xl border p-3.5 flex items-center justify-between gap-3 shadow-2xs ${
+                    entry.isCancellation ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200/80'
+                  }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        isDaycare
-                          ? 'bg-teal-50 text-teal-700'
-                          : entry.serviceType === 'flute_30'
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'bg-indigo-50 text-indigo-700'
+                        entry.isCancellation
+                          ? 'bg-rose-50 text-rose-600'
+                          : isDaycare
+                            ? 'bg-teal-50 text-teal-700'
+                            : entry.serviceType === 'flute_30'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-indigo-50 text-indigo-700'
                       }`}
                     >
-                      {isDaycare ? (
+                      {entry.isCancellation ? (
+                        <CalendarX2 className="w-5 h-5" />
+                      ) : isDaycare ? (
                         <Baby className="w-5 h-5" />
                       ) : (
                         <Music className="w-5 h-5" />
@@ -469,7 +563,7 @@ export function DailyEntryScreen({
                     </div>
 
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-bold text-sm text-slate-900 truncate">
                           {client ? client.childName : 'לקוח שנמחק'}
                         </span>
@@ -484,6 +578,11 @@ export function DailyEntryScreen({
                         >
                           {ENTRY_SERVICE_SHORT_LABELS[entry.serviceType]}
                         </span>
+                        {entry.isCancellation && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 shrink-0">
+                            ביטול יום (50%)
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-500 truncate">
                         {client ? `הורה: ${client.parentName}` : 'רשומה היסטורית'}
