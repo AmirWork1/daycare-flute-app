@@ -38,7 +38,7 @@ export function Layout({
               </div>
               <div className="min-w-0">
                 <h1 className="text-sm font-bold text-slate-900 truncate">
-                  תינוקייה וחליל צד
+                  משפחתון וחליל צד
                 </h1>
                 <p className="text-[11px] text-slate-500 truncate">
                   {user.displayName || user.email}

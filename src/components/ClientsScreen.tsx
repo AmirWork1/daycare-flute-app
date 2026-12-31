@@ -249,7 +249,7 @@ export function ClientsScreen({
             {(
               [
                 { id: 'all', label: 'הכל' },
-                { id: 'daycare', label: 'תינוקייה' },
+                { id: 'daycare', label: 'משפחתון' },
                 { id: 'flute', label: 'חליל צד' },
               ] as const
             ).map((tab) => (
@@ -324,7 +324,7 @@ export function ClientsScreen({
                               : 'bg-amber-50 text-amber-700'
                           }`}
                         >
-                          {isDaycare ? 'תינוקייה' : 'חליל צד'}
+                          {isDaycare ? 'משפחתון' : 'חליל צד'}
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 truncate">
@@ -556,7 +556,7 @@ export function ClientsScreen({
                     }`}
                   >
                     <Baby className="w-4 h-4" />
-                    <span>תינוקייה / בייביסיטר</span>
+                    <span>משפחתון / בייביסיטר</span>
                   </button>
                   <button
                     type="button"
@@ -629,7 +629,7 @@ export function ClientsScreen({
                 <div className="grid grid-cols-3 gap-2.5">
                   <div className="space-y-1">
                     <label className="block text-[11px] font-semibold text-teal-800">
-                      יום תינוקייה
+                      יום משפחתון
                     </label>
                     <input
                       type="number"

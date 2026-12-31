@@ -16,18 +16,18 @@ export const HEBREW_MONTHS = [
 ] as const;
 
 export const CLIENT_SERVICE_LABELS: Record<ClientServiceType, string> = {
-  daycare: 'תינוקייה / בייביסיטר',
+  daycare: 'משפחתון / בייביסיטר',
   flute: 'שיעורי חליל צד',
 };
 
 export const ENTRY_SERVICE_LABELS: Record<EntryServiceType, string> = {
-  daycare: 'תינוקייה (יום)',
+  daycare: 'משפחתון (יום)',
   flute_30: 'חליל צד – 30 דק׳',
   flute_45: 'חליל צד – 45 דק׳',
 };
 
 export const ENTRY_SERVICE_SHORT_LABELS: Record<EntryServiceType, string> = {
-  daycare: 'תינוקייה',
+  daycare: 'משפחתון',
   flute_30: 'חליל 30 דק׳',
   flute_45: 'חליל 45 דק׳',
 };

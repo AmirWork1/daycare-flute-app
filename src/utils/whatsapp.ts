@@ -76,7 +76,7 @@ export function buildMonthlySummaryMessage({
 
   const summaryParts: string[] = [];
   if (daycareCount > 0) {
-    summaryParts.push(daycareCount === 1 ? 'יום תינוקייה אחד' : `${daycareCount} ימי תינוקייה`);
+    summaryParts.push(daycareCount === 1 ? 'יום משפחתון אחד' : `${daycareCount} ימי משפחתון`);
   }
   if (flute30Count > 0) {
     summaryParts.push(

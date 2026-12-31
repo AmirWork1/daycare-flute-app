@@ -246,7 +246,7 @@ export function MonthlySummaryScreen({
                 )}
               </div>
               <div className="flex items-center justify-between text-[11px] text-teal-100">
-                <span>תינוקייה {stats.daycarePct}%</span>
+                <span>משפחתון {stats.daycarePct}%</span>
                 <span>חליל צד {stats.flutePct}%</span>
               </div>
             </div>
@@ -260,7 +260,7 @@ export function MonthlySummaryScreen({
               <div className="w-8 h-8 rounded-xl bg-teal-50 flex items-center justify-center">
                 <Baby className="w-4 h-4" />
               </div>
-              <span className="text-xs font-bold">תינוקייה</span>
+              <span className="text-xs font-bold">משפחתון</span>
             </div>
             <div className="text-xl font-extrabold text-slate-900">
               {formatCurrency(stats.daycareRevenue)}
@@ -366,8 +366,8 @@ export function MonthlySummaryScreen({
                       {item.daycareCount > 0 && (
                         <span className="text-[11px] font-semibold bg-teal-50 text-teal-800 px-2.5 py-1 rounded-lg">
                           {item.daycareCount === 1
-                            ? 'יום תינוקייה אחד'
-                            : `${item.daycareCount} ימי תינוקייה`}
+                            ? 'יום משפחתון אחד'
+                            : `${item.daycareCount} ימי משפחתון`}
                         </span>
                       )}
                       {item.flute30Count > 0 && (

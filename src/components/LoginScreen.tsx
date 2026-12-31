@@ -91,7 +91,7 @@ export function LoginScreen() {
 
           <div className="space-y-1.5">
             <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              תינוקייה וחליל צד
+              משפחתון וחליל צד
             </h1>
             <p className="text-sm text-slate-500 leading-relaxed">
               ניהול לקוחות, רישום נוכחות ושיעורים יומי וסיכום חודשי מסודר – הכל במקום אחד.
@@ -103,7 +103,7 @@ export function LoginScreen() {
         <div className="grid grid-cols-2 gap-2.5 text-xs">
           <div className="bg-teal-50/80 border border-teal-100 rounded-2xl p-3 flex flex-col items-center text-center gap-1.5">
             <Baby className="w-5 h-5 text-teal-700" />
-            <span className="font-semibold text-teal-900">רישום תינוקייה</span>
+            <span className="font-semibold text-teal-900">רישום משפחתון</span>
             <span className="text-teal-700/80">לפי יום ותעריף אישי</span>
           </div>
           <div className="bg-amber-50/80 border border-amber-100 rounded-2xl p-3 flex flex-col items-center text-center gap-1.5">

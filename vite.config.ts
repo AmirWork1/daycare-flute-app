@@ -11,9 +11,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'ניהול תינוקייה ושיעורי חליל צד',
-        short_name: 'תינוקייה וחליל',
-        description: 'ניהול לקוחות, רישום יומי וחישוב סיכום חודשי לתינוקייה ושיעורי חליל צד',
+        name: 'ניהול משפחתון ושיעורי חליל צד',
+        short_name: 'משפחתון וחליל',
+        description: 'ניהול לקוחות, רישום יומי וחישוב סיכום חודשי למשפחתון ושיעורי חליל צד',
         display: 'standalone',
         dir: 'rtl',
         lang: 'he',

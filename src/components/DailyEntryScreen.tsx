@@ -41,7 +41,7 @@ const SERVICE_OPTIONS: Array<{
 }> = [
   {
     id: 'daycare',
-    label: 'תינוקייה',
+    label: 'משפחתון',
     sublabel: 'תעריף יומי',
     activeClass: 'bg-teal-600 text-white border-teal-600 shadow-sm shadow-teal-600/20',
   },
@@ -349,7 +349,7 @@ export function DailyEntryScreen({
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.childName} ({c.parentName}) –{' '}
-                  {c.serviceType === 'daycare' ? 'תינוקייה' : 'חליל צד'}
+                  {c.serviceType === 'daycare' ? 'משפחתון' : 'חליל צד'}
                 </option>
               ))}
             </select>
